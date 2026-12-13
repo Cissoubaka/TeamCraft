@@ -13,8 +13,18 @@ see the notices in the README.
 
 ## [Unreleased]
 
+## [0.2.18] - 2026-12-13
+
 ### Mixed versions
 
+- **Server update:** 0.2.18 applies migration 0080 (the CAD archive) at its
+  first start; see the upgrade table in the admin guide.
+- **No macOS installer:** like 0.2.17, this release has no `.dmg` or
+  `.app.zip` (paused, no macOS runner). A Mac app is told about 0.2.18 and
+  its update window offers the release page.
+- **New desktop app, any older server:** the fixed *Get* (a copy of a file
+  that is no longer at its place on the server is no name clash) works
+  with every server – it asks `GET /files/{id}`, which older servers have.
 - **This server, an older desktop app:** archived items are left out of its
   lists, its search and a *Get* of a whole group, because the server's item
   list leaves them out by default. A check-out of an archived item is refused
@@ -124,6 +134,14 @@ see the notices in the README.
   with its name as tooltip and for screen readers. The section's count now
   counts the empty folders and the supplier downloads too, as the rail does
   – it said 0 above a list of folders.
+
+### Security
+
+- `lettre` (e-mail delivery of notifications) 0.11.24 → 0.11.26 with
+  `email-encoding` 0.4.4, for RUSTSEC-2026-0665 to RUSTSEC-2026-0669 (header
+  and SMTP command injection through line breaks, a quadratic line-ending
+  conversion, among others). TeamCraft uses only the SMTP transport of
+  `lettre` (no file transport).
 
 ## [0.2.17] - 2026-12-09
 
@@ -2619,7 +2637,8 @@ Changes since the `v0.2.0` tag.
   app keeps the private file and shows a warning. Server addresses with plain
   `http://` to another computer get a warning.
 
-[Unreleased]: https://github.com/WARR-eV/TeamCraft/compare/v0.2.17...HEAD
+[Unreleased]: https://github.com/WARR-eV/TeamCraft/compare/v0.2.18...HEAD
+[0.2.18]: https://github.com/WARR-eV/TeamCraft/compare/v0.2.17...v0.2.18
 [0.2.17]: https://github.com/WARR-eV/TeamCraft/compare/v0.2.16...v0.2.17
 [0.2.16]: https://github.com/WARR-eV/TeamCraft/compare/v0.2.15...v0.2.16
 [0.2.15]: https://github.com/WARR-eV/TeamCraft/compare/v0.2.14...v0.2.15
