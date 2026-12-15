@@ -84,6 +84,16 @@ see the notices in the README.
   main.js*; it now reads every file with LF line ends. CI on Linux was not
   affected. New test `scripts/check-desktop-modules.test.mjs` runs the check
   on a small tree with LF and with CRLF.
+- **Desktop – *Check out and open* with no Inventor running:** Inventor
+  started with whatever project was active last, so a file could open in the
+  wrong project (references not found, or found in another folder). Now,
+  when the working folder has an Inventor project file (`.ipj`), Inventor
+  starts with that project – through `ipj.exe`, the program a double-click
+  on the `.ipj` runs – and the file opens as soon as Inventor is ready. If
+  Inventor still comes up with another project and nothing open, the app
+  switches it to the right one through Inventor's API first. A problem after
+  the start shows as a message. An Inventor that already runs is handled as
+  before.
 
 ## [0.2.19] - 2026-12-14
 
