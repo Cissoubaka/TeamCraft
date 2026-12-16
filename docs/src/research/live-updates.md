@@ -192,8 +192,19 @@ user and per server, so they cannot exhaust the server's connections.
   selection, the page visible – else it shows a *Reload* line; while a form
   is on its way or an upload runs it waits without a line (the change may be
   the upload's own, and the next page shows it). Never sooner than 3 s after
-  it was loaded, the dashboard not sooner than 10 s. Lists that are not bound to a group (all items, search)
-  follow the items they show, not new items.
+  it was loaded, the dashboard not sooner than 10 s. Lists that are not bound to a group (*Items* with
+  its filters and search, the vault's search, favorites and items without a
+  group) cannot tell from a subject whether a changed item falls into their
+  filter: they ask `GET /live/matches` with their own path and query string
+  and the item ids the feed named that they do not show (at most 50, else
+  they simply load again). The server answers with the page's own query –
+  `items::search` with `ItemFilter::only` first (cheap), then, only when an
+  item falls into the filter, the page's own page of rows; `explorer::matching`
+  the same over the vault's listing and its limit – and the reader's rights,
+  so a new item, or one a change brought into the filter, shows within the
+  same second, an item that matches but lands on another page reloads
+  nothing, and nothing hidden is confirmed. A question that gets no answer
+  (network, server error) keeps the page's cursor, so it is asked again.
 
 ## Deployment
 
