@@ -31,6 +31,7 @@ import { newFilesStep, noticeMissingNewFiles } from "./checkin-new.js";
 import { initQuickSearch } from "./quick-search.js";
 import { archiveCounts } from "./archive-rules.js";
 import { POLL_MS, changedTabs, focusDue, frontAction, shouldCheck, stampIds } from "./live-tabs.js";
+import { GATHER_MS, freshlyLoaded, gatherTabs, planLive, staleTabs } from "./live-rules.js";
 
 // ======================================================================
 // Shell
@@ -950,11 +951,14 @@ var worklistOrder = {};
  *  loads when it is shown; the one in front loads again at once – or shows a
  *  notice with *Reload* while that would disturb a dialog, typing, the 3D
  *  viewer or the graph. `onFocus`: started by the window getting the focus
- *  (at most every FOCUS_GAP_MS). */
-var liveTabs = { busy: false, lastAt: 0, unsupported: false };
-function checkLiveTabs(onFocus) {
+ *  (at most every FOCUS_GAP_MS). `soon`: started by the live feed (#603) –
+ *  while a check is on its way, one more follows it, so a change that came
+ *  after its answer was made is not missed. */
+var liveTabs = { busy: false, lastAt: 0, unsupported: false, again: false };
+function checkLiveTabs(onFocus, soon) {
   var now = Date.now();
   if (liveTabs.unsupported || (onFocus && !focusDue(liveTabs.lastAt, now))) return;
+  if (soon && liveTabs.busy) { liveTabs.again = true; return; }
   var ids = stampIds(state.tabs);
   if (!shouldCheck({ signedIn: !!state.me, visible: document.visibilityState !== "hidden", busy: liveTabs.busy, ids: ids })) return;
   liveTabs.busy = true;
@@ -963,27 +967,89 @@ function checkLiveTabs(onFocus) {
   api("POST", "/revisions/stamps", { ids: ids }).then(function (r) {
     if (session !== scanSession || !state.me) return;
     var front = activeTab();
-    changedTabs(state.tabs, ids, r && r.stamps).forEach(function (t) {
-      if (t !== front) { t.data = null; return; }
-      var body = $("tab-body");
-      var focused = document.activeElement;
-      var typing = !!(focused && body.contains(focused) &&
-        (/^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName) || focused.isContentEditable));
-      var dialogOpen = $("dialog-root").children.length > 0;
-      if (frontAction(t, { dialogOpen: dialogOpen, typing: typing }) === "reload") {
-        toast(t.title + " – updated from the server");
-        reloadActive();
-      } else if (!body.querySelector(".live-notice")) {
-        body.insertBefore(h("p.notice.live-notice", { role: "status" }, [
-          h("span", { text: "Changed on the server since this tab was loaded. " }),
-          h("button.small", { type: "button", on: { click: reloadActive } }, "Reload")
-        ]), body.firstChild);
-      }
-    });
+    changedTabs(state.tabs, ids, r && r.stamps).forEach(function (t) { tabChanged(t, front); });
   }, function (err) {
     // an older server without the route: stop asking
     if (err && (err.status === 404 || err.status === 405)) liveTabs.unsupported = true;
-  }).then(function () { liveTabs.busy = false; });
+  }).then(function () {
+    liveTabs.busy = false;
+    if (liveTabs.again) {
+      liveTabs.again = false;
+      checkLiveTabs(false, true);
+    }
+  });
+}
+
+/** A tab whose data changed on the server: a tab behind the one in front
+ *  drops its data (it loads when shown); the one in front loads again at
+ *  once, or shows a notice with *Reload* while that would disturb a dialog,
+ *  typing, the 3D viewer or the graph (live-tabs.js frontAction). A tab
+ *  loaded moments ago reloads without the toast: the change is most likely
+ *  the user's own action in it (live-rules.js freshlyLoaded). */
+function tabChanged(t, front) {
+  if (t !== front) { t.data = null; return; }
+  var body = $("tab-body");
+  var focused = document.activeElement;
+  var typing = !!(focused && body.contains(focused) &&
+    (/^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName) || focused.isContentEditable));
+  var dialogOpen = $("dialog-root").children.length > 0;
+  if (frontAction(t, { dialogOpen: dialogOpen, typing: typing }) === "reload") {
+    if (!freshlyLoaded(t, Date.now())) toast(t.title + " – updated from the server");
+    reloadActive();
+  } else if (!body.querySelector(".live-notice")) {
+    body.insertBefore(h("p.notice.live-notice", { role: "status" }, [
+      h("span", { text: "Changed on the server since this tab was loaded. " }),
+      h("button.small", { type: "button", on: { click: reloadActive } }, "Reload")
+    ]), body.firstChild);
+  }
+}
+
+/** Live updates (#603): the app's Rust side holds the server's event stream
+ *  and sends `live` = {reset, subjects} when the feed names changes
+ *  (desktop/src/live.rs). What follows is planned by live-rules.js: lock
+ *  marks at once; the open tabs, the worklist and the bell after GATHER_MS,
+ *  so that a burst (Check in all) is one round; the user's own check-outs
+ *  released elsewhere make their files in the working folder read-only
+ *  again (the Workspace status, as after a check-in in this app). */
+var liveSoon = {};
+var liveStale = { changes: [], requests: [], reset: false };
+function gather(key, fn) {
+  if (liveSoon[key]) return;
+  liveSoon[key] = setTimeout(function () { liveSoon[key] = null; fn(); }, GATHER_MS);
+}
+/** A sign-out (forgetWorklist): the live rounds still waiting are dropped,
+ *  so the next user's first changes start a round of their own. */
+function forgetLive() {
+  Object.keys(liveSoon).forEach(function (k) {
+    if (liveSoon[k]) clearTimeout(liveSoon[k]);
+    liveSoon[k] = null;
+  });
+  liveStale = { changes: [], requests: [], reset: false };
+}
+export function onLive(event) {
+  if (!state.me) return;
+  var plan = planLive(event, state.me, state.worklist);
+  plan.locks.forEach(function (m) { markLock(m.item, m.code, m.holder, m.holderId); });
+  if (plan.locks.length || plan.reset) locksChanged();
+  var session = scanSession;
+  gatherTabs(liveStale, plan);
+  if (liveStale.reset || liveStale.changes.length || liveStale.requests.length) gather("tabs", function () {
+    var due = liveStale;
+    liveStale = { changes: [], requests: [], reset: false };
+    if (session !== scanSession || !state.me) return;
+    var front = activeTab();
+    staleTabs(state.tabs, due).forEach(function (t) { tabChanged(t, front); });
+  });
+  plan.lost.forEach(function (l) {
+    call("workspace_status", { project: l.project, item: l.item, code: l.code }).catch(function () {});
+  });
+  if (plan.stamps) gather("stamps", function () { checkLiveTabs(false, true); });
+  if (plan.worklist) gather("worklist", function () {
+    if (session === scanSession && state.me) refreshWorklistCount().catch(function () {});
+  });
+  if (plan.bell) gather("bell", function () {
+    if (session === scanSession && state.me) pollNotifications(false);
+  });
 }
 
 /** Gets the worklist and shows its count on the rail (no redraw). Resolves
@@ -1023,6 +1089,7 @@ var scanSession = 0;
 export function forgetWorklist() {
   dropPending(worklistOrder);
   scanSession++;
+  forgetLive();
   newFilesScan = null;
   localChangesScan = null;
   localDrops = [];
