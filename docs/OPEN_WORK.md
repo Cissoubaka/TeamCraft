@@ -883,6 +883,8 @@ needs an issue with a reason first (see *Direction*).
   public corpus has only `[Primary]`, so a second model state and the model state each occurrence places are not
   known (the page lists the five files needed). Meanwhile the BOM from CAD follows the model state active at the
   last save, without saying so. Possible now: switching design views of Inventor 2027 assemblies.
+  Public prior work (`docs/src/research/inventor-public-readers.md`): design views of releases 2012–2027 are
+  described in public (extend the reader to older files from it); model states are not.
 - [ ] Move files to other folders without a check-out. Done: desktop *Move to…* (file row icon, `Ctrl/Cmd+click` picks
   several, right-click menu) with the preview of exactly the folder typed, all or nothing, *Undo*, the own working
   folder follows (`desktop/src/follow.rs`), the item folder follows its files (`POST /api/v1/files/move`,
