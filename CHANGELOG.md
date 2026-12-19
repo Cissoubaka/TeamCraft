@@ -13,6 +13,14 @@ see the notices in the README.
 
 ## [Unreleased]
 
+### Fixed
+
+- Desktop app: *Getting started*, step 3 (*Your first assembly*) was laid out
+  wrongly. The preview picture of an assembly in the list was shown at its
+  full size and pushed the dialog wider than the window (scroll bars, the
+  buttons out of reach), and a long working-folder path did not wrap. The
+  picture is now the small row thumbnail and long paths wrap.
+  
 ### Added
 
 - Desktop app: a **task list** in the status bar. Every slow action on the
