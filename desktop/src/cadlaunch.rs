@@ -2787,7 +2787,9 @@ mod tests {
         // cannot be called late-bound); an elevated one without a readable
         // path is left out, and with two the window is not guessed
         assert!(script.contains("$_.Path -and (Same (Split-Path -Parent $_.Path) $dir)"));
-        assert!(script.contains("if ($main.Count -eq 1) { $hwnd = [int64]$main[0].MainWindowHandle }"));
+        assert!(
+            script.contains("if ($main.Count -eq 1) { $hwnd = [int64]$main[0].MainWindowHandle }")
+        );
         assert!(!script.contains(".Frame("));
         assert!(!script.contains("AppActivate"));
         // the answer comes before the file is opened or activated
