@@ -620,6 +620,9 @@ the mechanisms the sources above document.
   one opened with `OpenDoc7` is activated too, and a failure there is ignored
   because it is in front already. `OpenDoc7` returning nothing is reported
   with `spec.Error` (`swFileLoadError_e`). SOLIDWORKS 2014 and older, without
-  `StartupProcessCompleted`, count as started. **Nothing has been run on a
-  Windows machine with SOLIDWORKS**; step 8 of the *Manual test* and the
+  `StartupProcessCompleted`, count as started. **Tried on Windows 11 with SOLIDWORKS 2023**
+  (2026-12-19, section 8): opening in the running SOLIDWORKS and bringing an
+  open part to the front work. Not run yet: activating a part loaded only as
+  an assembly component, two instances of one installation, SOLIDWORKS 2014
+  and older; step 8 of the *Manual test* and the
   release checklist list what must be confirmed there.

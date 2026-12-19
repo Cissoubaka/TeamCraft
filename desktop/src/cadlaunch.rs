@@ -1147,14 +1147,16 @@ try {
 } catch { Say 'unreachable busy'; exit 0 }
 # its main window: the app raises it - the process the user just clicked
 # in may bring a window to the front, a background script may not (#483).
-# The window of the visible process of this installation: Frame() cannot be
-# called late-bound ("write-only property").
+# The window of the visible process of this installation: the Frame method
+# cannot be called late-bound ("write-only property"). An elevated process
+# has no readable path and is left out; with two such processes the one
+# that opens the file is not known, so none is raised.
 $hwnd = 0
 try {
     $own = (Get-Process -Id $PID).SessionId
     $main = @(Get-Process -Name SLDWORKS -ErrorAction SilentlyContinue |
-        Where-Object { $_.SessionId -eq $own -and $_.MainWindowHandle -ne [IntPtr]::Zero -and (Same (Split-Path -Parent $_.Path) $dir) })
-    if ($main.Count -gt 0) { $hwnd = [int64]$main[0].MainWindowHandle }
+        Where-Object { $_.SessionId -eq $own -and $_.MainWindowHandle -ne [IntPtr]::Zero -and $_.Path -and (Same (Split-Path -Parent $_.Path) $dir) })
+    if ($main.Count -eq 1) { $hwnd = [int64]$main[0].MainWindowHandle }
 } catch { }
 # the install folder is named only when it is another installation
 $where = ''
@@ -2781,11 +2783,12 @@ mod tests {
         // no project: SOLIDWORKS has none, the app passes none
         assert!(!script.contains("$Project"));
         // the window is raised by the app, not by the background script: the
-        // one of the visible process of this installation (Frame() cannot be
-        // called late-bound)
-        assert!(script.contains("(Same (Split-Path -Parent $_.Path) $dir)"));
-        assert!(script.contains("$hwnd = [int64]$main[0].MainWindowHandle"));
-        assert!(!script.contains("Frame()"));
+        // one of the visible process of this installation (the Frame method
+        // cannot be called late-bound); an elevated one without a readable
+        // path is left out, and with two the window is not guessed
+        assert!(script.contains("$_.Path -and (Same (Split-Path -Parent $_.Path) $dir)"));
+        assert!(script.contains("if ($main.Count -eq 1) { $hwnd = [int64]$main[0].MainWindowHandle }"));
+        assert!(!script.contains(".Frame("));
         assert!(!script.contains("AppActivate"));
         // the answer comes before the file is opened or activated
         let opening = script.find("Say \"opening$where\"").unwrap();
