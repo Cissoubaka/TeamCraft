@@ -411,7 +411,8 @@ log and backup files – the error the issue reports.
   compares the folder and accepts both. Plays the part of Inventor's
   `InstallPath`.
 * `ISldWorks.Frame().GetHWndx64()` – the main frame window in 64-bit
-  SOLIDWORKS (since 2006 SP2) [S5]. Plays the part of `MainFrameHWND`.
+  SOLIDWORKS (since 2006 SP2) [S5]. Plays the part of `MainFrameHWND`; not
+  used since it cannot be called late-bound (see below).
 * `ISldWorks.GetOpenDocumentByName(<path, file name and extension>)` – an
   already loaded document [S6].
 * `ISldWorks.GetOpenDocSpec(<file>)` then `ISldWorks.OpenDoc7(<spec>)` –
@@ -437,6 +438,25 @@ only when the project group pins no version, as for Inventor #483), answers
 file name). Any other answer starts `SLDWORKS.exe <file>` as before, with the
 note why. The Launcher is not used: it gives no answer and ignores the
 version rule (a later fallback, like R7 for Inventor).
+
+**Tried with SOLIDWORKS 2023 (2026-12-19).** On a Windows 11 computer with
+registry keys left by uninstalled SOLIDWORKS 2021, 2022 and 2025,
+`GetActiveObject` reached the running SOLIDWORKS, but every member read with
+PowerShell's COM binding (`$app.Visible`) came back empty, without an error;
+reading the object's type gave `TYPE_E_ELEMENTNOTFOUND` (0x8002802B).
+PowerShell binds members through the type library the registry names, and a
+leftover entry points to a missing one. The script then answered `none`, and
+*Check out and open* started a second SOLIDWORKS without a note. Called
+late-bound through `IDispatch` (`[System.__ComObject].InvokeMember`), the
+same members answered: `Visible` and `StartupProcessCompleted` `True`,
+`GetExecutablePath()` the folder (`…\SOLIDWORKS Corp\SOLIDWORKS`, not the
+`.exe`), `GetOpenDocumentByName`, `GetOpenDocSpec` + `OpenDoc7` and
+`ActivateDoc3` – this one only with its out parameter *Errors* passed by
+reference (`ParameterModifier`; by value: `DISP_E_TYPEMISMATCH`). `Frame()`
+cannot be called that way ("write-only property", 0xF18C), so the window is
+the main window of the visible `SLDWORKS` process of the installation. The
+script calls every member late-bound since. Source: own test on the
+contributor's machine, the script of `cadlaunch.rs` run by hand.
 
 ## Manual test on a real Windows machine
 
