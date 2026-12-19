@@ -213,7 +213,16 @@ deploy/            production Docker install: docker-compose.yml (teamcraft + po
                    desktop-policies/ = ADMX/ADML, macOS profile and Linux JSON of the desktop policies (#378);
                    demo/demo.sh = snapshot and nightly reset of a hosted live demo (TEAMCRAFT_DEMO_USER: read-only
                    public account, auth::refuse_demo_write; data from scripts/seed-demo.sh over screenshots.sh seed_*)
+.coderabbit.yaml   CodeRabbit (AI review, security first, short comments; automatic for outside contributors only,
+                   maintainers in reviews.auto_review.ignore_usernames); .coderabbit/instructions/ = review rules per area,
+                   .coderabbit/pre-merge-checks/ = checks (warning) – Markdown with front matter; forks are reviewed with main's copy
 .github/workflows/ ci.yml (fmt, clippy, tests on PostgreSQL 16/18, macOS/Windows builds), docs.yml, desktop.yml, scale.yml (manual/weekly scale check, tests/scale.rs),
+                   security-review.yml (Claude security review of same-repo PRs, CLAUDE_API_KEY, rules in .github/security-scan-instructions.txt
+                   plus the PR's open CodeQL alerts and the Dependabot alerts of its changed manifests, read in a separate job –
+                   the action's job only reads code and comments), dependency-review.yml (vulnerable new dependencies),
+                   coderabbit-guard.yml (fails an outside PR whose description says `@coderabbitai ignore`),
+                   dependabot-merge.yml (squash-merges Dependabot PRs whose checks are all green, CI result among them;
+                   config in .github/dependabot.yml, 5-day cooldown),
                    mutants.yml (cargo-mutants: PR diff report-only, weekly sharded full run; .cargo/mutants.toml),
                    release.yml (binaries, installers, image + Docker install smoke test; the *with local server* installers and the
                    Windows/macOS server builds are paused for the next releases (since 2026-11-22, to make releases faster) – job local-server off;
@@ -292,7 +301,7 @@ plugins/cad-addins add-ins for CAD programs (C#, .NET 8; Autodesk Inventor 2025+
 * **What to work on:** `docs/OPEN_WORK.md`, section *Direction* – proofing (tests,
   fuzzing, CI gates) and structure (module splits, guard tests) before new features;
   without a request from the user, pick the next task from its sections 1 and 2.
-* **Project status:** no stable release yet – only `0.x` pre-releases
-  (`Cargo.toml` is at `0.2.20`). Keep the work-in-progress / no-warranty notices
+* **Project status:** no stable release yet – only `0.x` pre-releases (`Cargo.toml` is at `0.2.20`). Keep the
+  work-in-progress / no-warranty notices
   in the README, `docs/src/index.md`, the web footer and the desktop *About*
   dialog until the user asks for a stable release.
